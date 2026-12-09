@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Parametric Trail</title>
+<meta name="claude:search" content="An 8-bit, Oregon Trail style game where you answer parametric calculus questions (dy/dx, speed, tangents, arc length, second derivatives) to move your wagon west. Wrong answers give your party dysentery and other ailments. Retro pixel look, multiple choice.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+:root{--bg:#0b1020;--panel:#151c36;--fg:#f4e8c1;--acc:#ffb000;--ok:#5be37d;--bad:#ff5c5c;--dim:#8a93b8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.7;image-rendering:pixelated}
+#app{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:16px;color:var(--acc);text-align:center;margin:8px 0;text-shadow:3px 3px 0 #000;line-height:1.5}
+.box{background:var(--panel);border:3px solid var(--fg);box-shadow:4px 4px 0 #000;padding:12px;margin:12px 0}
+.hud{display:flex;justify-content:space-between;color:var(--acc)}
+.track{display:flex;gap:3px;margin:10px 0 4px}
+.track i{flex:1;height:14px;background:#26305a;border:2px solid #000;font-style:normal;font-size:12px;line-height:10px;overflow:visible;text-align:center}
+.track i.on{background:var(--ok)}
+.track i.me{background:var(--acc)}
+.party div{display:flex;justify-content:space-between;padding:2px 0}
+.ok{color:var(--ok)}.sick{color:var(--acc)}.dead{color:var(--bad);text-decoration:line-through}
+.eq{color:var(--acc);font-size:12px;line-height:2;word-break:break-word}
+button{display:block;width:100%;font:inherit;color:var(--fg);background:#26305a;border:3px solid var(--fg);box-shadow:4px 4px 0 #000;padding:12px 8px;margin:10px 0;text-align:left;cursor:pointer}
+button:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+button.go{background:var(--acc);color:#000;text-align:center}
+button.right{background:var(--ok);color:#000}
+button.wrong{background:var(--bad);color:#000}
+button:disabled{cursor:default}
+.msg-ok{color:var(--ok)}.msg-bad{color:var(--bad)}
+.big{font-size:40px;text-align:center;line-height:1.3}
+.dim{color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=(n,d)=>{if(d<0){n=-n;d=-d}const g=gcd(Math.abs(n),Math.abs(d))||1;n/=g;d/=g;return d===1?String(n):n+'/'+d};
+const tv=['','t','t²','t³'];
+const term=(c,p)=>{const a=Math.abs(c);return(a===1&&p>0?'':a)+(p?tv[p]:'')};
+const poly=ts=>ts.filter(x=>x[0]!==0).map((x,i)=>(i===0?(x[0]<0?'-':''):(x[0]<0?' - ':' + '))+term(x[0],x[1])).join('');
+const TRI=[[3,4,5],[5,12,13],[8,15,17],[6,8,10]];
+
+const GEN={
+G(){const a=R(1,4),b=R(-3,5),k=R(1,3);
+ return{q:`x(t) = ${poly([[a,3],[b,2]])}\nFind dx/dt at t = ${k}`,ans:String(3*a*k*k+2*b*k),w:[3*a*k+2*b,3*a*k*k+b*k,3*a*k*k,a*k*k+2*b*k].map(String)}},
+A(){let a,b,c,d,k,xp,yp;do{a=R(1,3);b=R(-2,3);c=R(1,3);d=R(-3,3);k=R(1,3);xp=2*a*k+b;yp=3*c*k*k+d}while(!xp||!yp);
+ return{q:`x = ${poly([[a,2],[b,1]])}\ny = ${poly([[c,3],[d,1]])}\nFind dy/dx at t = ${k}`,ans:fr(yp,xp),w:[fr(xp,yp),String(yp),fr(yp,2*a*k),fr(3*c*k+d,xp),fr(-yp,xp)]}},
+B(){const[p,q,r]=pick(TRI),k=R(1,3);
+ return{q:`x = ${poly([[1,2],[p-2*k,1]])}\ny = ${poly([[1,2],[q-2*k,1]])}\nFind the speed at t = ${k}`,ans:String(r),w:[p+q,r*r,q,Math.abs(p-q)].map(String)}},
+C(){const h=R(1,6),c=R(0,9),hz=Math.random()<.5,u=poly([[1,2],[-2*h,1],[c,0]]),v=poly([[1,3],[1,1]]);
+ return{q:`x = ${hz?v:u}\ny = ${hz?u:v}\nWhere is the tangent ${hz?'horizontal':'vertical'}?`,ans:`t = ${h}`,w:[-h,2*h,h+1,h*h,h-1].map(x=>'t = '+x)}},
+E(){const[p,q,r]=pick(TRI),T=R(2,6);
+ return{q:`x = ${p}t\ny = ${q}t\nArc length from t = 0 to t = ${T}`,ans:String(r*T),w:[(p+q)*T,r,q*T,p*T].map(String)}},
+F(){const a=R(1,3),b=R(1,4),k=R(1,3);
+ return{q:`x = ${a}t²\ny = ${b}t³\nFind d²y/dx² at t = ${k}`,ans:fr(3*b,4*a*a*k),w:[fr(3*b*k,2*a),fr(3*b,2*a*a*k),fr(3*b,4*a*k),fr(3*b*k,4*a*a)]}}
+};
+function makeProblem(m){
+ const pool=m<400?['G','A']:m<1000?['A','B','C','G']:['B','C','E','F','A'];
+ const p=GEN[pick(pool)]();
+ let w=[...new Set(p.w)].filter(x=>x!==p.ans).slice(0,3);
+ while(w.length<3){const x=String(R(-9,30));if(x!==p.ans&&!w.includes(x))w.push(x)}
+ p.opts=shuf([p.ans,...w]);return p;
+}
+const NAMES=['You','Euler','Newton','Gauss','Leibniz'];
+const SPOTS=['Kansas River','Chimney Rock','Fort Laramie','Independence Rock','South Pass','Fort Hall','Blue Mountains','The Dalles','Barlow Road','OREGON!'];
+const ILL=['dysentery','dysentery','dysentery','cholera','typhoid','a snakebite','exhaustion','a broken leg'];
+const GOOD=['You forded the river safely.','You found wild berries!','A trader gave you a fair deal.','Clear skies and a smooth trail.','You hunted a buffalo. Hearty meal!'];
+let S;
+const $=s=>document.querySelector(s);
+const app=$('#app');
+
+function start(){S={miles:0,day:1,party:NAMES.map(n=>({n,st:'ok',d:''})),p:null,fb:null};S.p=makeProblem(0);draw()}
+function hud(){
+ const n=S.miles/200;
+ return `<div class="hud"><span>DAY ${S.day}</span><span>${S.miles} / 2000 MI</span></div>
+ <div class="track">${SPOTS.map((_,i)=>`<i class="${i<n?'on':''} ${i===n?'me':''}">${i===n?'🐂':''}</i>`).join('')}</div>
+ <div class="dim" style="font-size:9px">NEXT: ${SPOTS[Math.min(n,9)]}</div>
+ <div class="box party">${S.party.map(m=>`<div class="${m.st==='ok'?'ok':m.st==='sick'?'sick':'dead'}"><span>${m.n}</span><span>${m.st==='ok'?'healthy':m.st==='sick'?'has '+m.d:'† '+m.d}</span></div>`).join('')}</div>`;
+}
+function draw(){
+ const alive=S.party.filter(m=>m.st!=='dead').length;
+ if(!alive){app.innerHTML=`<h1>GAME OVER</h1><div class="big">🪦</div><div class="box"><p class="msg-bad">Your whole party has died of ${S.party[S.party.length-1].d||'dysentery'}.</p><p>You made it ${S.miles} miles. Oregon was ${2000-S.miles} miles away.</p><p class="dim">Tombstones:<br>${S.party.map(m=>`${m.n} - ${m.d}`).join('<br>')}</p></div><button class="go" id="again">TRY AGAIN</button>`;$('#again').onclick=start;return}
+ if(S.miles>=2000){app.innerHTML=`<h1>YOU MADE IT TO OREGON!</h1><div class="big">🌲🏡🌲</div><div class="box"><p class="msg-ok">${alive} of 5 survived the Parametric Trail in ${S.day} days.</p><p>Your calculus is strong and your colon is stronger.</p></div><button class="go" id="again">PLAY AGAIN</button>`;$('#again').onclick=start;return}
+ const f=S.fb;
+ app.innerHTML=`<h1>THE PARAMETRIC TRAIL</h1>${hud()}
+ <div class="box"><div class="dim" style="font-size:9px">${f?'':'A CHALLENGE APPEARS:'}</div><div class="eq">${S.p.q.replace(/\n/g,'<br>')}</div></div>
+ ${S.p.opts.map((o,i)=>`<button data-i="${i}" ${f?'disabled':''} class="${f?(o===S.p.ans?'right':(i===f.pick?'wrong':'')):''}">${o}</button>`).join('')}
+ ${f?`<div class="box ${f.ok?'msg-ok':'msg-bad'}">${f.msg}</div><button class="go" id="next">${alive?'CONTINUE WEST >>':''}</button>`:''}`;
+ if(f){$('#next').onclick=()=>{S.fb=null;S.p=makeProblem(S.miles);draw();scrollTo(0,0)};if(f.end)$('#next').textContent=S.miles>=2000?'ARRIVE':'...';}
+ else document.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+}
+function answer(i){
+ const ok=S.p.opts[i]===S.p.ans;let msg;
+ S.day+=R(3,6);
+ if(ok){
+  S.miles+=200;
+  const s=S.party.find(m=>m.st==='sick');
+  msg='CORRECT! +200 miles. '+pick(GOOD);
+  if(s){s.st='ok';msg+=` ${s.n} recovered from ${s.d}.`}
+ }else{
+  const live=S.party.filter(m=>m.st!=='dead'),m=pick(live),ill=pick(ILL);
+  msg=`WRONG! The answer was ${S.p.ans}.<br><br>`;
+  if(m.st==='sick'){m.st='dead';m.d=ill;msg+=`${m.n} has died of ${ill}.`}
+  else{m.st='sick';m.d=ill;msg+=`${m.n} has ${ill}.`}
+ }
+ S.fb={ok,pick:i,msg,end:S.miles>=2000||!S.party.some(x=>x.st!=='dead')};
+ draw();
+ if(S.fb.end){$('#next').onclick=()=>{S.fb=null;draw()};$('#next').textContent=S.miles>=2000?'ARRIVE >>':'CONTINUE...'}
+}
+app.innerHTML=`<h1>THE PARAMETRIC TRAIL</h1><div class="big">🐂🛻</div><div class="box"><p>It is 1848. You must lead your party 2000 miles to Oregon.</p><p>Solve parametric calculus problems to move west. Get one wrong and someone gets dysentery.</p><p class="dim">Two strikes and they die.</p></div><button class="go" id="go">START YOUR JOURNEY</button>`;
+$('#go').onclick=start;
+</script>
+</body>
+</html>
